@@ -40,6 +40,10 @@ No test framework is configured. There are no test files in the project.
 
 ## Deployment & Distribution
 
+> **Pending native rebuild (added 2026-12-01).** `main` has Swift changes the phone's build doesn't have yet:
+> the Live Activity stale fix (widget vanished after a ✓ when the rest had run out) and, unless already built,
+> lock-screen plate math (PR #16). Run `npm run release:ios` on the Mac, then delete this note.
+
 Full walkthrough in `MOBILE.md`. Same workflow as the `artoo` app in `~/Projects/landonkleinbrodt`.
 
 - **Installing on the phone**: `npm run release:ios` on the Mac, phone connected over USB (or paired Wi-Fi). Runs `npx expo run:ios --device --configuration Release` — a local Xcode Release build with the JS bundle embedded, signed with the developer's personal team. No EAS Build, TestFlight, or App Store Connect.
