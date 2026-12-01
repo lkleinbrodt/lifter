@@ -207,13 +207,13 @@ export function SetRow({ label, set, previous, tracking, current, plates, separa
                   amrap && { color: C.amrap },
                   warmup && { color: C.warmup },
                   current && !set.done && { color: C.onAccent },
-                  set.done && { color: C.t3 },
+                  set.done && { color: C.t4 },
                 ]}>
                 {label}
               </ThemedText>
             </View>
           </View>
-          <ThemedText num style={styles.previous} numberOfLines={1}>
+          <ThemedText num style={[styles.previous, set.done && styles.previousDone]} numberOfLines={1}>
             {formatSet(previous, tracking)}
           </ThemedText>
           {hasWeight ? (
@@ -263,12 +263,12 @@ export function SetRow({ label, set, previous, tracking, current, plates, separa
               accessibilityRole="checkbox"
               accessibilityLabel={`Set ${label}`}
               accessibilityState={{ checked: set.done }}>
-              <IconSymbol
-                name="checkmark"
-                size={warmup ? 15 : 18}
-                weight="bold"
-                color={set.done || current ? C.accent : C.t3}
-              />
+              {set.done ? (
+                // Done: a quiet filled circle, not a checkbox, so it can't be mistaken for one to tap.
+                <IconSymbol name="checkmark.circle.fill" size={warmup ? 18 : 22} color={DONE_MARK} />
+              ) : (
+                <IconSymbol name="checkmark" size={warmup ? 15 : 18} weight="bold" color={current ? C.accent : C.t3} />
+              )}
             </Pressable>
           </Animated.View>
         </View>
@@ -302,6 +302,8 @@ export function SetRow({ label, set, previous, tracking, current, plates, separa
 /** Column widths: SET · PREV (flex) · LB · REPS · ✓. Shared with the card's header row. */
 export const SET_COLUMNS = { label: 40, weight: 74, reps: 62, check: 50 };
 export const ROW_PADDING = 10;
+/** Completed-set mark: the accent, faded well below the current row's check. */
+const DONE_MARK = 'rgba(157,193,173,0.42)';
 
 const styles = StyleSheet.create({
   base: { backgroundColor: C.s1 },
@@ -358,6 +360,7 @@ const styles = StyleSheet.create({
     color: C.t3,
     textAlign: 'center',
   },
+  previousDone: { color: C.t4 },
   cell: {
     alignSelf: 'stretch',
     justifyContent: 'center',
@@ -381,7 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.s3,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  fieldDone: { color: C.t3 },
+  fieldDone: { color: 'rgba(236,238,236,0.30)' },
   fieldSmallText: { fontSize: 12.5, letterSpacing: -0.7 },
   fieldFocused: {
     backgroundColor: C.s3,
@@ -399,7 +402,7 @@ const styles = StyleSheet.create({
   },
   checkWarmup: { width: 40, height: 36 },
   checkCurrent: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.accent },
-  checkDone: { backgroundColor: C.accentBg },
+  checkDone: { backgroundColor: 'transparent' },
   badgeDone: { backgroundColor: 'transparent' },
   delete: {
     justifyContent: 'center',
