@@ -83,7 +83,11 @@ public class LiveActivityModule: Module {
       var updated = false
       for activity in Activity<LifterActivityAttributes>.activities {
         let sameWorkout = abs(activity.attributes.startedAt.timeIntervalSince(payload.attributes.startedAt)) < 1
-        if !updated && sameWorkout && activity.activityState == .active {
+        // `.stale` is still on screen: staleDate is restEndsAt, so every rest that runs out before
+        // the next ✓ makes the activity stale. Updating it is what revives it; ending it here made
+        // the widget vanish on that ✓ (and the request below can't replace it from the background).
+        let live = activity.activityState == .active || activity.activityState == .stale
+        if !updated && sameWorkout && live {
           await activity.update(content)
           updated = true
         } else {
@@ -92,7 +96,11 @@ public class LiveActivityModule: Module {
       }
       if !updated && ActivityAuthorizationInfo().areActivitiesEnabled {
         // Only allowed while the app is in the foreground; a later sync retries.
-        _ = try? Activity.request(attributes: payload.attributes, content: content, pushType: nil)
+        do {
+          _ = try Activity.request(attributes: payload.attributes, content: content, pushType: nil)
+        } catch {
+          NSLog("LiveActivity: request failed: \(error)")
+        }
       }
     }
 
