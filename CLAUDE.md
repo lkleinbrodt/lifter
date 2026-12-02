@@ -42,7 +42,8 @@ No test framework is configured. There are no test files in the project.
 
 > **Pending native rebuild (added 2026-12-01).** `main` has Swift changes the phone's build doesn't have yet:
 > the Live Activity stale fix (widget vanished after a ✓ when the rest had run out) and, unless already built,
-> lock-screen plate math (PR #16). Run `npm run release:ios` on the Mac, then delete this note.
+> lock-screen plate math (PR #16), and the superset minute clips (`superset-min-*.wav`, PR #18; until then those
+> notifications play the default sound). Run `npm run release:ios` on the Mac, then delete this note.
 
 Full walkthrough in `MOBILE.md`. Same workflow as the `artoo` app in `~/Projects/landonkleinbrodt`.
 

@@ -168,7 +168,8 @@ async function scheduleNotifications(rest: RestTimer | null) {
 }
 
 // Superset stopwatch: Jarvis says the elapsed time at each full minute ("One minute", …,
-// "Three minutes. Time to go." at the target), bundled as superset-min-1.wav … superset-min-10.wav.
+// "Three minutes. Time to go." at the target), bundled as superset-min-1.wav … superset-min-10.wav
+// (generated once with Threepio's /v1/tts, character jarvis, loudness-normalized; Jarvis only).
 async function scheduleStopwatchNotifications(rest: RestTimer) {
   const start = restStartedAt(rest);
   const targetMin = Math.round(rest.durationSec / 60);
