@@ -25,7 +25,7 @@ import { formatDuration, formatMinutes } from '@/lib/workout-edit';
 import { formatLoad, getExercise, splitExerciseName } from '@/lib/exercises';
 import { getActiveWorkout, reopenGslpWorkout, startEmptyWorkout, startGslpWorkout } from '@/lib/workout-actions';
 import { gslpTemplateName, workoutDisplayName } from '@/lib/workout-names';
-import { restRemaining, useSession } from '@/lib/session-store';
+import { restClock, useSession } from '@/lib/session-store';
 import { type Workout, isWorkingSet } from '@/lib/workout';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -268,7 +268,7 @@ function LiveCard({ workout, onResume }: { workout: Workout; onResume: () => voi
   const { rest } = useSession();
   const now = useNow(true);
   const elapsed = Math.max(0, Math.round((now - new Date(workout.startedAt).getTime()) / 1000));
-  const left = restRemaining(rest, now);
+  const clock = restClock(rest, now);
   const sets = workout.exercises.flatMap((entry) => entry.sets);
   const done = sets.filter((set) => set.done).length;
   const upNext = nextUpFor(workout);
@@ -312,11 +312,11 @@ function LiveCard({ workout, onResume }: { workout: Workout; onResume: () => voi
           </View>
         </View>
       ) : null}
-      {left !== null ? (
+      {clock ? (
         <View style={styles.restRow}>
-          <ThemedText type="caption">Rest</ThemedText>
+          <ThemedText type="caption">{clock.stopwatch ? 'Superset rest' : 'Rest'}</ThemedText>
           <ThemedText num style={styles.restTime}>
-            {formatDuration(left)}
+            {formatDuration(clock.seconds)}
           </ThemedText>
         </View>
       ) : null}

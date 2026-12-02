@@ -227,7 +227,7 @@ Each phase is its own branch and PR.
 - Group exercises in the UI. Logging alternates between the grouped exercises, and the rest timer starts after the last exercise in the group.
 - **Built (kept deliberately small):**
   - The grouping UI and the alternating current set already came with 3.5 (`setOrder` / `currentSet`, `superset-group.tsx`).
-  - Rest rule (`restsAfter` in `lib/workout-edit.ts`): checking a superset member starts no rest when the next set is a later member of the same round, so you go straight to the partner; the round's last member rests. Warm-ups, leftover sets and plain exercises always rest.
+  - Rest rule (`restAfterCheck` in `lib/workout-edit.ts`, 2026-12-02): a superset rests on a **stopwatch**, not a countdown. Checking the set that opens a round (A's set, or the first member with a set at that round) starts or restarts it; checking the partners (B) leaves it running. So it shows how long since your last set of A, and keeps counting past the 3:00 target (`SUPERSET_ROUND_SEC`) until A is checked again (it clears itself after 15 min). Jarvis says the elapsed minute at each full minute (`superset-min-1.wav` … `-10.wav`, "Three minutes, time to go" at the target). The rest bar shows the running time with Stop (no ±15); the Live Activity shows it as its count-up clock. Warm-ups and plain exercises keep the normal countdown.
   - Not doing: reordering rows by round, creating supersets in the app (templates live in code), separate superset rest lengths.
 
 ### Rest timer sounds (1.2.0, needs a native build)

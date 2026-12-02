@@ -9,8 +9,8 @@
 import { AppState } from 'react-native';
 import * as Live from '@/modules/live-activity';
 
-import { adjustRest, getActiveWorkoutCached, getSession, setActiveWorkout, skipRest, startRest, subscribe, type RestTimer } from './session-store';
-import { currentSet, filledForCheck, previousSetFor, restsAfter, setHasValues, type SetRef, updateSet } from './workout-edit';
+import { adjustRest, getActiveWorkoutCached, getSession, restStartedAt, setActiveWorkout, skipRest, startRestForCheck, subscribe, type RestTimer } from './session-store';
+import { currentSet, filledForCheck, previousSetFor, restAfterCheck, setHasValues, type SetRef, updateSet } from './workout-edit';
 import { getExercise, restSecFor } from './exercises';
 import { calculatePlateMath } from './plates';
 import type { Workout } from './workout';
@@ -51,10 +51,12 @@ function lastDoneAt(workout: Workout): number | undefined {
 
 function liveState(workout: Workout, rest: RestTimer | null): Live.LiveState {
   const sets = workout.exercises.flatMap((entry) => entry.sets);
+  // A superset stopwatch shows as the activity's count-up clock: no countdown, counting from the round's first set.
+  const countdown = rest && !rest.stopwatch ? rest : null;
   const state: Live.LiveState = {
-    restEndsAt: rest?.endsAt,
-    restStartedAt: rest ? rest.endsAt - rest.durationSec * 1000 : undefined,
-    lastDoneAt: lastDoneAt(workout),
+    restEndsAt: countdown?.endsAt,
+    restStartedAt: countdown ? restStartedAt(countdown) : undefined,
+    lastDoneAt: rest?.stopwatch ? restStartedAt(rest) : lastDoneAt(workout),
     afterCheckRestSec: 0,
     doneSets: sets.filter((set) => set.done).length,
     totalSets: sets.length,
@@ -71,7 +73,8 @@ function liveState(workout: Workout, rest: RestTimer | null): Live.LiveState {
     const after = updateSet(workout, entry.id, set.id, { weight: filled.weight, reps: filled.reps, durationSec: filled.durationSec, done: true });
     const afterRef = currentSet(after);
     state.afterCheck = afterRef && liveSet(after, afterRef);
-    state.afterCheckRestSec = restsAfter(after, entry.id) ? restSecFor(entry.exerciseId) : 0;
+    // A stopwatch start shows as "since last set" (0 here), which is what it is.
+    state.afterCheckRestSec = restAfterCheck(after, entry.id, set.id) === 'rest' ? restSecFor(entry.exerciseId) : 0;
   }
   return state;
 }
@@ -147,7 +150,7 @@ async function checkSet(setId: string) {
     setActiveWorkout(next);
   }
   const after = getActiveWorkoutCached();
-  if (after && restsAfter(after, entry.id)) await startRest(restSecFor(entry.exerciseId));
+  if (after) await startRestForCheck(after, entry.id, setId);
 }
 
 let applying: Promise<void> = Promise.resolve();

@@ -186,7 +186,7 @@ Shared AsyncStorage keys:
 GSLP keys:
 - `@gslp_state` — `{ weights: Record<GslpLiftKey, number>, pullVariant: 'latPulldown' | 'chinup', accessoryPicks: Partial<Record<AccessoryArchetype, string>>, history: GslpSessionLog[] }`
 - The in-progress workout lives in SQLite (the one `workouts` row with no `finished_at`), saved on every edit.
-- `@rest_timer` — the running rest timer (`endsAt`, `durationSec`), so it survives a relaunch
+- `@rest_timer` — the running rest timer (`endsAt`, `durationSec`, `stopwatch` for a superset's count-up), so it survives a relaunch
 - `@rest_voice` — `'jarvis' | 'elle'`, which voice says "Rest is over" (Settings → Rest voice)
 - `@analytics_sync` — last analytics sync result (`at`, `ok`, `message`), shown in Settings → Analytics
 

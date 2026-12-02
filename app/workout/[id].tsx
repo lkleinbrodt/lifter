@@ -21,7 +21,6 @@ import {
   addSet,
   currentSet,
   exerciseBlocks,
-  restsAfter,
   supersetTag,
   formatDuration,
   hasDoneSets,
@@ -36,8 +35,8 @@ import {
 } from '@/lib/workout-edit';
 import { deleteFinishedWorkout, discardWorkout, finishWorkout, lastSetsFor, reopenGslpWorkout } from '@/lib/workout-actions';
 import { RestBar } from '@/components/workout/rest-bar';
-import { restSecFor, getExercise, splitExerciseName } from '@/lib/exercises';
-import { setActiveWorkout, startRest } from '@/lib/session-store';
+import { getExercise, splitExerciseName } from '@/lib/exercises';
+import { setActiveWorkout, startRestForCheck } from '@/lib/session-store';
 import { registerWorkoutEditor } from '@/lib/live-activity';
 import { getWorkout, saveWorkout } from '@/lib/db';
 import { gslpOptionalSlots, gslpSlotChoices, gslpSlotLabel } from '@/lib/gslp-program';
@@ -547,9 +546,9 @@ export default function WorkoutScreen() {
                     onSetChange={(setId, patch: SetPatch) => {
                       apply((w) => updateSet(w, entry.id, setId, patch));
                       const set = entry.sets.find((item) => item.id === setId);
-                      // Rest after every set (warm-ups too), except mid-round in a superset: go straight to the partner.
-                      if (!finished && patch.done && set && workoutRef.current && restsAfter(workoutRef.current, entry.id)) {
-                        void startRest(restSecFor(entry.exerciseId));
+                      // Rest after every set (warm-ups too); superset rounds run a stopwatch from the round's first set instead.
+                      if (!finished && patch.done && set && workoutRef.current) {
+                        void startRestForCheck(workoutRef.current, entry.id, setId);
                       }
                     }}
                     onSetDelete={(setId) => apply((w) => removeSet(w, entry.id, setId))}

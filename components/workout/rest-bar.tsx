@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import React, { useEffect, useRef, useState } from 'react';
-import { adjustRest, restRemaining, skipRest, useSession } from '@/lib/session-store';
+import { adjustRest, restClock, skipRest, useSession } from '@/lib/session-store';
 
 import { C, numStyle } from '@/constants/theme';
 import { ThemedText } from '@/components/themed-text';
@@ -24,27 +24,33 @@ export function useNow(active: boolean, ms = 1000) {
 }
 
 
-/** Bottom bar on the workout screen while a rest timer runs: a fill that drains, the countdown, and what's next. */
+/**
+ * Bottom bar on the workout screen while a rest timer runs: a fill that drains, the countdown, and
+ * what's next. For a superset stopwatch it shows the running time instead (no ±15), and the fill
+ * drains to the round target.
+ */
 export function RestBar({ bottomInset, next }: { bottomInset: number; next?: NextUp }) {
   const { rest } = useSession();
   const now = useNow(!!rest, 250);
-  const left = restRemaining(rest, now);
+  const clock = restClock(rest, now);
+  const over = !!clock?.over;
   const fired = useRef<number | null>(null);
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(0);
 
-  // Visual nudge when the countdown reaches zero: the fill pulses twice. The sound and haptic
+  // Visual nudge when the countdown reaches zero (or the stopwatch its target): the fill pulses twice. The sound and haptic
   // come from the rest notification (lib/session-store.ts), on any screen. The store clears the timer shortly after.
   useEffect(() => {
-    if (!rest || left !== 0 || fired.current === rest.endsAt) return;
+    if (!rest || !over || fired.current === rest.endsAt) return;
     fired.current = rest.endsAt;
     if (!reduceMotion) pulse.value = withRepeat(withSequence(withTiming(1, { duration: 180 }), withTiming(0, { duration: 240 })), 2);
-  }, [left, rest, pulse, reduceMotion]);
+  }, [over, rest, pulse, reduceMotion]);
 
   const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value * 0.35 }));
 
-  if (!rest || left === null) return null;
-  const progress = Math.min(1, Math.max(0, left / rest.durationSec));
+  if (!rest || !clock) return null;
+  const progress = clock.fraction;
+  const caption = clock.stopwatch ? (clock.over ? 'Superset · next round' : 'Superset rest') : clock.over ? 'Rest over' : 'Rest';
 
   return (
     <View style={styles.shadow}>
@@ -53,14 +59,20 @@ export function RestBar({ bottomInset, next }: { bottomInset: number; next?: Nex
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.pulse, pulseStyle]} />
       <View style={styles.row}>
         <View style={styles.timeBlock}>
-          <ThemedText type="caption">{left === 0 ? 'Rest over' : 'Rest'}</ThemedText>
-          <ThemedText num style={styles.time}>
-            {formatDuration(left)}
+          <ThemedText type="caption" style={clock.stopwatch && clock.over && styles.goCaption}>
+            {caption}
+          </ThemedText>
+          <ThemedText num style={[styles.time, clock.stopwatch && clock.over && styles.goTime]}>
+            {formatDuration(clock.seconds)}
           </ThemedText>
         </View>
-        <BarButton label="−15" onPress={() => adjustRest(-15)} />
-        <BarButton label="+15" onPress={() => adjustRest(15)} />
-        <BarButton label="Skip" primary onPress={() => void skipRest()} />
+        {clock.stopwatch ? null : (
+          <>
+            <BarButton label="−15" onPress={() => adjustRest(-15)} />
+            <BarButton label="+15" onPress={() => adjustRest(15)} />
+          </>
+        )}
+        <BarButton label={clock.stopwatch ? 'Stop' : 'Skip'} primary onPress={() => void skipRest()} />
       </View>
       {next ? (
         <View style={styles.next}>
@@ -96,7 +108,7 @@ function BarButton({ label, primary, onPress }: { label: string; primary?: boole
       }}
       style={({ pressed }) => [styles.button, primary && styles.primary, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={label === 'Skip' ? 'Skip rest' : `${label} seconds`}>
+      accessibilityLabel={label === 'Skip' ? 'Skip rest' : label === 'Stop' ? 'Stop the stopwatch' : `${label} seconds`}>
       <ThemedText num={!primary} style={[styles.buttonText, primary && styles.primaryText]}>
         {label}
       </ThemedText>
@@ -137,6 +149,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   timeBlock: { flex: 1 },
   time: { ...numStyle, fontSize: 36, lineHeight: 40, fontWeight: '700', color: C.t1 },
+  goTime: { color: C.accent },
+  goCaption: { color: C.accent },
   button: {
     height: 48,
     minWidth: 58,
