@@ -346,17 +346,21 @@ export function supersetTag(blocks: ExerciseBlock[], entryId: string) {
 }
 
 /**
- * Whether checking a set in `entryId` should start the rest timer, given the workout after the
- * check. In a superset you go straight from one member to the next, so rest starts only after
- * the round's last member: no rest when the next set is a later member of the same group.
- * Warm-ups, leftover sets and plain exercises always rest.
+ * What checking set `setId` in `entryId` does to the rest timer.
+ * - 'rest': the normal countdown. Plain exercises and warm-ups.
+ * - 'stopwatch': superset work set that opens a round (A1's set, or the first member that has a
+ *   set at that round): (re)starts the stopwatch, which runs through the partners' sets until the
+ *   next round opens, since the rest that matters is the time between your sets of A.
+ * - 'none': a later member of the round (B after A): the stopwatch keeps running.
  */
-export function restsAfter(workout: Workout, entryId: string): boolean {
+export function restAfterCheck(workout: Workout, entryId: string, setId: string): 'rest' | 'stopwatch' | 'none' {
   const entry = workout.exercises.find((item) => item.id === entryId);
-  const next = currentSet(workout);
-  if (!entry?.supersetGroup || !next || next.entryId === entryId) return true;
+  const set = entry?.sets.find((item) => item.id === setId);
+  if (!entry || !set || set.type === 'warmup' || !entry.supersetGroup) return 'rest';
   const members = workout.exercises.filter((item) => item.supersetGroup === entry.supersetGroup);
-  const from = members.findIndex((item) => item.id === entryId);
-  const to = members.findIndex((item) => item.id === next.entryId);
-  return !(to > from);
+  if (members.length < 2) return 'rest';
+  const work = (member: WorkoutExercise) => member.sets.filter((item) => item.type !== 'warmup');
+  const round = work(entry).findIndex((item) => item.id === setId);
+  const opener = members.find((member) => work(member)[round]);
+  return opener?.id === entryId ? 'stopwatch' : 'none';
 }

@@ -8,7 +8,8 @@ import * as Notifications from 'expo-notifications';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getActiveWorkout } from './db';
-import { formatDuration } from './workout-edit';
+import { formatDuration, restAfterCheck } from './workout-edit';
+import { restSecFor, SUPERSET_ROUND_SEC } from './exercises';
 import { loadRestVoice, restOverSoundFile } from './rest-sound';
 import type { Workout } from './workout';
 import { workoutDisplayName } from './workout-names';
@@ -27,7 +28,14 @@ export function summarizeActive(workout: Workout): ActiveSummary {
     totalSets: sets.length,
   };
 }
-export type RestTimer = { endsAt: number; durationSec: number };
+/**
+ * A running rest. Normally a countdown that ends at `endsAt`. With `stopwatch` (supersets) it
+ * counts up from its start (`endsAt - durationSec`), `durationSec` is the target (when to start
+ * the next round), and it keeps running past the target until the next round's first set.
+ */
+export type RestTimer = { endsAt: number; durationSec: number; stopwatch?: boolean };
+
+export const restStartedAt = (rest: RestTimer) => rest.endsAt - rest.durationSec * 1000;
 
 type Snapshot = { active: ActiveSummary | null; rest: RestTimer | null };
 
@@ -99,13 +107,16 @@ async function ensurePermission() {
 
 // Seconds of rest between ticks, and no tick this close to the end (the "rest over" sound is next).
 const TICK_EVERY_SEC = 60;
+// A superset stopwatch announces each minute up to this many, then clears itself a bit later.
+const STOPWATCH_ANNOUNCE_MIN = 10;
+const STOPWATCH_CAP_MS = 15 * 60_000;
 const TICK_END_GAP_MS = 10_000;
 // Bundled as rest-tick-1.wav … rest-tick-5.wav; minute 6+ reuses the 5-ping file.
 const MAX_PINGS = 5;
 
 /** Times (ms) of the minute ticks: each full minute since the rest started, anchored to the start so ±15s doesn't move them. */
 function tickTimes(rest: RestTimer) {
-  const start = rest.endsAt - rest.durationSec * 1000;
+  const start = restStartedAt(rest);
   const times: number[] = [];
   for (let at = start + TICK_EVERY_SEC * 1000; at < rest.endsAt - TICK_END_GAP_MS; at += TICK_EVERY_SEC * 1000) times.push(at);
   return times;
@@ -142,6 +153,7 @@ async function scheduleAt(at: number, content: Notifications.NotificationContent
 async function scheduleNotifications(rest: RestTimer | null) {
   await cancelNotifications();
   if (!rest) return;
+  if (rest.stopwatch) return scheduleStopwatchNotifications(rest);
   try {
     for (const [i, at] of tickTimes(rest).entries()) {
       const pings = Math.min(i + 1, MAX_PINGS);
@@ -152,6 +164,22 @@ async function scheduleNotifications(rest: RestTimer | null) {
     await scheduleAt(rest.endsAt, { title: 'Rest over', body: 'Time for the next set.', sound: restOverSoundFile() }, true);
   } catch {
     // permission denied: the in-app countdown and sounds still work
+  }
+}
+
+// Superset stopwatch: Jarvis says the elapsed time at each full minute ("One minute", …,
+// "Three minutes. Time to go." at the target), bundled as superset-min-1.wav … superset-min-10.wav
+// (generated once with Threepio's /v1/tts, character jarvis, loudness-normalized; Jarvis only).
+async function scheduleStopwatchNotifications(rest: RestTimer) {
+  const start = restStartedAt(rest);
+  const targetMin = Math.round(rest.durationSec / 60);
+  try {
+    for (let min = 1; min <= STOPWATCH_ANNOUNCE_MIN; min++) {
+      const title = min === targetMin ? `${min}:00 · Next round` : `Superset rest ${min}:00`;
+      await scheduleAt(start + min * 60_000, { title, sound: `superset-min-${min}.wav` }, min === targetMin);
+    }
+  } catch {
+    // permission denied: the in-app stopwatch still runs
   }
 }
 
@@ -171,7 +199,12 @@ function scheduleExpiry(rest: RestTimer | null) {
   if (!rest) return;
   expireTimer = setTimeout(() => {
     if (snapshot.rest?.endsAt === rest.endsAt) applyRest(null);
-  }, Math.max(0, rest.endsAt - Date.now()) + EXPIRED_GRACE_MS);
+  }, Math.max(0, restExpiresAt(rest) - Date.now()) + EXPIRED_GRACE_MS);
+}
+
+/** When the timer clears itself: a countdown at its end, a stopwatch after STOPWATCH_CAP_MS. */
+function restExpiresAt(rest: RestTimer) {
+  return rest.stopwatch ? restStartedAt(rest) + STOPWATCH_CAP_MS : rest.endsAt;
 }
 
 function applyRest(rest: RestTimer | null) {
@@ -189,9 +222,23 @@ export async function startRest(durationSec: number) {
   applyRest({ endsAt: Date.now() + durationSec * 1000, durationSec });
 }
 
+/** Starts (or restarts) the superset stopwatch: counts up from now, with `targetSec` as the cue for the next round. */
+export async function startStopwatch(targetSec: number) {
+  await ensurePermission();
+  applyRest({ endsAt: Date.now() + targetSec * 1000, durationSec: targetSec, stopwatch: true });
+}
+
+/** Starts what checking this set calls for (see restAfterCheck), given the workout after the check. */
+export async function startRestForCheck(workout: Workout, entryId: string, setId: string) {
+  const kind = restAfterCheck(workout, entryId, setId);
+  const entry = workout.exercises.find((item) => item.id === entryId);
+  if (kind === 'stopwatch') await startStopwatch(SUPERSET_ROUND_SEC);
+  else if (kind === 'rest' && entry) await startRest(restSecFor(entry.exerciseId));
+}
+
 export function adjustRest(deltaSec: number) {
   const rest = snapshot.rest;
-  if (!rest) return;
+  if (!rest || rest.stopwatch) return;
   const endsAt = rest.endsAt + deltaSec * 1000;
   if (endsAt <= Date.now()) {
     applyRest(null);
@@ -215,7 +262,7 @@ export async function restoreRest() {
   try {
     const raw = await AsyncStorage.getItem(REST_KEY);
     const rest = raw ? (JSON.parse(raw) as RestTimer) : null;
-    if (rest && rest.endsAt > Date.now()) {
+    if (rest && restExpiresAt(rest) > Date.now()) {
       set({ rest });
       scheduleExpiry(rest);
     }
@@ -225,8 +272,24 @@ export async function restoreRest() {
   }
 }
 
-/** Seconds left on the rest timer at `now`, or null when none is running. */
+/** Seconds left on the rest timer at `now`, or null when none is running. A stopwatch never hits 0. */
 export function restRemaining(rest: RestTimer | null, now: number) {
   if (!rest) return null;
   return Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
+}
+
+/**
+ * What a rest display shows at `now`: the countdown, or for a superset stopwatch the time since
+ * it started (counting up). `fraction` is what's left of the rest (or of the stopwatch's target),
+ * for fills and rings; `over` once the countdown or target is reached.
+ */
+export function restClock(rest: RestTimer | null, now: number) {
+  if (!rest) return null;
+  const left = restRemaining(rest, now)!;
+  const fraction = Math.min(1, Math.max(0, left / rest.durationSec));
+  if (rest.stopwatch) {
+    const seconds = Math.max(0, Math.floor((now - restStartedAt(rest)) / 1000));
+    return { seconds, fraction, over: left === 0, stopwatch: true };
+  }
+  return { seconds: left, fraction, over: left === 0, stopwatch: false };
 }

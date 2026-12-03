@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { restRemaining, useSession } from '@/lib/session-store';
+import { restClock, useSession } from '@/lib/session-store';
 
 import { C, Shadows, numStyle } from '@/constants/theme';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -19,8 +19,8 @@ export function ActiveWorkoutBar() {
   if (!active) return null;
 
   const elapsed = Math.max(0, Math.round((now - new Date(active.startedAt).getTime()) / 1000));
-  const left = restRemaining(rest, now);
-  const fraction = rest && left !== null ? Math.min(1, left / rest.durationSec) : 0;
+  const clock = restClock(rest, now);
+  const fraction = clock?.fraction ?? 0;
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
@@ -29,7 +29,7 @@ export function ActiveWorkoutBar() {
         style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`Return to ${active.name}`}>
-        <RestRing fraction={fraction} active={left !== null} />
+        <RestRing fraction={fraction} active={!!clock} />
         <View style={styles.text}>
           <ThemedText style={styles.name} numberOfLines={1}>
             {active.name}
@@ -38,9 +38,9 @@ export function ActiveWorkoutBar() {
             {formatDuration(elapsed)} · {active.doneSets}/{active.totalSets} sets
           </ThemedText>
         </View>
-        {left !== null ? (
+        {clock ? (
           <ThemedText num style={styles.rest}>
-            {formatDuration(left)}
+            {formatDuration(clock.seconds)}
           </ThemedText>
         ) : null}
         <IconSymbol name="chevron.up" size={15} color={C.t3} />

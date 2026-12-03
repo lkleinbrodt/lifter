@@ -31,6 +31,8 @@ export type Exercise = {
 };
 
 export const DEFAULT_REST_SEC = 120;
+/** Superset stopwatch target: start the next round (A again) this long after A's last set. */
+export const SUPERSET_ROUND_SEC = 180;
 
 const ex = (
   id: string,
