@@ -70,7 +70,7 @@ export function ExerciseHistorySheet({ exerciseId, onClose }: ExerciseHistoryShe
             data={sessions}
             keyExtractor={(item, index) => `${item.workoutId}-${index}`}
             contentContainerStyle={styles.list}
-            ListHeaderComponent={sessions.length > 1 ? <TopSetChart sessions={sessions} tracking={exercise.tracking} /> : null}
+            ListHeaderComponent={sessions.length > 1 ? <TopSetChart sessions={sessions} tracking={exercise.tracking} /> : undefined}
             ListEmptyComponent={<ThemedText style={styles.muted}>Not done before.</ThemedText>}
             renderItem={({ item }) => {
               const top = topSet(item.sets);
