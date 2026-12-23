@@ -9,7 +9,7 @@ Lifter is a React Native/Expo mobile fitness app that supports two lifting progr
 
 The app opens to a program picker (`app/index.tsx`) and reopens straight into the last-chosen program. On GSLP, the Settings tab has a Program row that returns to the picker; 5/3/1 keeps its header chip. Both programs share the accessory exercise library. The app runs on iOS, Android, and Web.
 
-**Stack**: Expo SDK 54, React 19, React Native 0.81, TypeScript 5.9, Expo Router 6
+**Stack**: Expo SDK 58, React 19, React Native 0.88, TypeScript 6, Expo Router 58
 
 This is a **personal, single-user app** for the developer's own iPhone. It is not distributed via the App Store or TestFlight, and there is no plan to ever do so — don't suggest `eas submit` or App Store Connect workflows.
 
@@ -48,6 +48,8 @@ Full walkthrough in `MOBILE.md`. Same workflow as the `artoo` app in `~/Projects
 - `ios.appleTeamId: "DU26G2LJFP"` in `app.json` (the developer's individual Apple Developer team) is written into the Xcode project at prebuild. That skips the Xcode signing setup and avoids the unrelated "De la Cruz Consulting LLC" org team. Don't put `appleTeamId` in `eas.json`: it isn't a valid key there, and eas-cli rejects the whole file.
 - `eas.json` has only a `preview` build profile (cloud, ad-hoc), a fallback if the Mac isn't available; it builds onto the same `preview` channel. There is no `production` channel or profile, so never push updates to one.
 - On the phone, Settings (gear icon) → "Check for update" downloads the latest OTA and restarts, instead of relaunching twice.
+- **Xcode 27 needs Expo SDK 58+** (upgraded 2026-12-23, version 1.4.0): older SDKs build but quit at launch. `react-native-worklets` is pinned to the version SDK 58 expects; a newer one breaks the build.
+- **Simulator builds talk to the real analytics server.** The app syncs on launch, and the server replaces its copy with whatever the app sends. It refuses to drop more than a few workouts at once, but don't log or finish workouts in a simulator that can reach it.
 - `scripts/patch-prompts-confirm.sh` (postinstall) patches a `prompts` crash that happens when the phone is locked during install.
 - `plugins/without-push-entitlement.js` strips the push entitlement that `expo-notifications` adds. The personal team can't sign push, and Lifter only uses local notifications. It must stay listed before `expo-notifications` in `app.json`.
 - If a Release build fails in "[RNDeps] Replace React Native Core" with `ENOTEMPTY`, something (Finder/Spotlight `.DS_Store`) is writing into `ios/Pods/React-Core-prebuilt` mid-delete. Do the swap by hand, then rebuild:
