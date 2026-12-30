@@ -1,6 +1,6 @@
 import 'react-native-reanimated';
 
-import { DarkTheme, ThemeProvider, type Theme } from '@react-navigation/native';
+import { DarkTheme, ThemeProvider, type Theme } from 'expo-router/react-navigation';
 
 import { AppState, Appearance } from 'react-native';
 import { C, Colors } from '@/constants/theme';

@@ -5,6 +5,7 @@ import {
   Modal,
   Pressable,
   StyleSheet,
+  type ViewInstance,
   View,
   useWindowDimensions,
 } from "react-native";
@@ -47,7 +48,7 @@ const ROW_HEIGHT = 48;
 
 /** Measures a view in window coordinates, for anchoring a menu to it. */
 export function measureAnchor(
-  view: View | null,
+  view: ViewInstance | null,
   open: (anchor: MenuAnchor) => void,
 ) {
   view?.measureInWindow((x, y, width, height) => open({ x, y, width, height }));

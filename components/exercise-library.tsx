@@ -14,7 +14,7 @@ import { SafeAreaContainer } from '@/components/safe-area';
 import { ThemedText } from '@/components/themed-text';
 import { lastTopSet } from '@/components/workout/exercise-picker';
 import { latestSessions } from '@/lib/db';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router/react-navigation';
 
 const PATTERNS: MovementPattern[] = [
   'Horizontal Push',

@@ -14,7 +14,7 @@ import { ProgramHeader } from '@/components/program-header';
 import { SafeAreaContainer } from '@/components/safe-area';
 import { ThemedText } from '@/components/themed-text';
 import { listWorkouts } from '@/lib/db';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router/react-navigation';
 import { useRouter } from 'expo-router';
 import { workoutDisplayName } from '@/lib/workout-names';
 

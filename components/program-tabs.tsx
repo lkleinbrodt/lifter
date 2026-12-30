@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 
 import { ActiveWorkoutBar } from '@/components/workout/active-workout-bar';
-import { BottomTabBar } from '@react-navigation/bottom-tabs';
+import { BottomTabBar } from 'expo-router/js-tabs';
 import { HapticTab } from '@/components/haptic-tab';
 
 export type ProgramTab = {
@@ -18,16 +18,13 @@ export type ProgramTab = {
 
 type ProgramTabsProps = {
   tabs: ProgramTab[];
-  /** The tab the program opens on (cold start always lands here). */
-  initialRouteName: string;
   /** Tabs that show the workout in progress themselves, so the minibar hides there. */
   hideMinibarOn?: string[];
 };
 
-export function ProgramTabs({ tabs, initialRouteName, hideMinibarOn = [] }: ProgramTabsProps) {
+export function ProgramTabs({ tabs, hideMinibarOn = [] }: ProgramTabsProps) {
   return (
     <Tabs
-      initialRouteName={initialRouteName}
       tabBar={(props) => {
         const routeName = props.state.routes[props.state.index]?.name;
         return (
@@ -54,7 +51,7 @@ export function ProgramTabs({ tabs, initialRouteName, hideMinibarOn = [] }: Prog
               ? { href: null }
               : {
                   title: tab.title,
-                  tabBarIcon: ({ color }) => <IconSymbol size={25} name={tab.icon} color={color} />,
+                  tabBarIcon: ({ color }) => <IconSymbol size={25} name={tab.icon} color={color as string} />,
                 }
           }
         />

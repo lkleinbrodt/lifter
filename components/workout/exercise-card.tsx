@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -89,7 +89,7 @@ export function ExerciseCard({
   const labels = setLabels(entry.sets);
   const header = weightHeader(exercise.tracking);
   const [plates, setPlates] = useState(false);
-  const menuRef = useRef<View>(null);
+  const menuRef = useRef<ViewInstance>(null);
   const reduceMotion = useReducedMotion();
 
   // Finished exercise: collapses to one line shortly after its last check, with a success

@@ -15,5 +15,5 @@ export const unstable_settings = {
 };
 
 export default function GslpTabLayout() {
-  return <ProgramTabs tabs={tabs} initialRouteName="workouts" hideMinibarOn={['workouts']} />;
+  return <ProgramTabs tabs={tabs} hideMinibarOn={['workouts']} />;
 }

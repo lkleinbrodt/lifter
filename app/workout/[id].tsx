@@ -11,6 +11,9 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type ScrollViewInstance,
+  type TextInputInstance,
+  type ViewInstance,
 } from 'react-native';
 import { type GslpState, defaultGslpState } from '@/lib/gslp';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -92,15 +95,15 @@ export default function WorkoutScreen() {
   const [celebrate, setCelebrate] = useState(celebrateParam === '1'); // just finished: play the summary's celebration
   const editingRef = useRef(false);
   const [notesOpen, setNotesOpen] = useState(false);
-  const notesRef = useRef<TextInput>(null);
+  const notesRef = useRef<TextInputInstance>(null);
   const [menu, setMenu] = useState<MenuState | null>(null);
-  const headerMenuRef = useRef<View>(null);
+  const headerMenuRef = useRef<ViewInstance>(null);
   const [now, setNow] = useState(() => Date.now());
 
   // ---- Load + autosave ----
 
   const workoutRef = useRef<Workout | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const flush = useCallback(() => {

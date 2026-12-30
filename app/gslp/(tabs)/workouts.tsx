@@ -3,7 +3,7 @@
 
 import * as Haptics from 'expo-haptics';
 
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
 import {
   type GslpState,
   type GslpWorkoutKey,
@@ -338,7 +338,7 @@ function LastSessionCard({
   onOpen: () => void;
   onMenu?: (anchor: MenuAnchor) => void;
 }) {
-  const menuRef = useRef<View>(null);
+  const menuRef = useRef<ViewInstance>(null);
   const start = new Date(workout.startedAt);
   const duration = workout.finishedAt ? (new Date(workout.finishedAt).getTime() - start.getTime()) / 1000 : 0;
   const log = state.history.find((session) => session.workoutId === workout.id);

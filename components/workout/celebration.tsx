@@ -215,7 +215,7 @@ export function PopIn({
 }
 
 const styles = StyleSheet.create({
-  confetti: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  confetti: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   piece: { position: 'absolute' },
   medallionWrap: { width: MEDALLION, height: MEDALLION, alignItems: 'center', justifyContent: 'center' },
   halo: {
